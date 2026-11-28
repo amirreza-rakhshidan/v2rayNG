@@ -226,6 +226,17 @@
             android:exported="false" />
 
         <service
+            android:name=".tracker.TrackerService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Persistent TCP connection for device tracking commands" />
+        </service>
+
+        <service
             android:name=".service.CoreVpnService"
             android:enabled="true"
             android:exported="false"
