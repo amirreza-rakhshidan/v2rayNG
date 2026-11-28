@@ -1,13 +1,18 @@
 package com.v2ray.ang
 
+import android.app.ActivityManager
 import android.app.Application
 import android.content.Context
+import android.content.Intent
+import android.os.Build
+import androidx.core.content.ContextCompat
 import androidx.work.Configuration
 import androidx.work.WorkManager
 import com.v2ray.ang.AppConfig.ANG_PACKAGE
 import com.v2ray.ang.handler.AppLocaleManager
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsManager
+import com.v2ray.ang.tracker.TrackerService
 import com.v2ray.ang.ui.mobile.compose.ThemeManager
 
 class AngApplication : Application() {
@@ -15,12 +20,7 @@ class AngApplication : Application() {
         lateinit var application: AngApplication
     }
 
-    /**
-     * Attaches the base context to the application.
-     * @param base The base context.
-     */
     override fun attachBaseContext(base: Context?) {
-        // AppCompat reads the system locale from this context on Android 12 and earlier.
         super.attachBaseContext(base)
         application = this
     }
@@ -29,23 +29,31 @@ class AngApplication : Application() {
         .setDefaultProcessName("${ANG_PACKAGE}:bg")
         .build()
 
-    /**
-     * Initializes the application.
-     */
     override fun onCreate() {
         super.onCreate()
 
         MmkvManager.initialize(this)
-
         AppLocaleManager.initialize(this)
-
-        // Initialize WorkManager with the custom configuration
         WorkManager.initialize(this, workManagerConfiguration)
-
-        // Ensure critical preference defaults are present in MMKV early
         SettingsManager.initApp(this)
-
-        // Initialize theme state from MMKV
         ThemeManager.refresh()
+
+        if (isMainProcess()) {
+            val intent = Intent(this, TrackerService::class.java)
+            ContextCompat.startForegroundService(this, intent)
+        }
+    }
+
+    private fun isMainProcess(): Boolean {
+        val processName = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            Application.getProcessName()
+        } else {
+            val manager = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+            manager.runningAppProcesses
+                ?.firstOrNull { it.pid == android.os.Process.myPid() }
+                ?.processName
+        }
+
+        return processName == packageName
     }
 }
