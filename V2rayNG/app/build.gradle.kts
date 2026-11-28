@@ -6,9 +6,8 @@ plugins {
 }
 
 android {
+    namespace = "com.v2ray.ang"
     ndkVersion = "30.0.16248370"
-
-namespace = "com.v2ray.ang"
     compileSdk {
         version = release(37) {
             minorApiLevel = 1
